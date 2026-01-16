@@ -1,0 +1,95 @@
+{% extends "store/empty_base.html" %}
+{% block content %}
+{% load store_tags %}
+
+    <table class="table table-hover" id="order_table">
+        {{ orderforms.management_form }}
+        
+        {% if orderforms|length is not 0 %}
+            <thead>
+                <tr id="table_header">
+                    <th></th>
+                    {% table_header headers %}
+                    <th>Order Total</th>
+                    <th></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody class="searchable">
+                {% for orderform in orderforms %}
+                <tr class="order_{{orderform.instance.id}} koala {{orderform.instance.status}}">
+                    <td class="toggle_notes" >
+                        <i class="glyphicon glyphicon-plus" aria-hidden="true"></i>
+                    </td>
+                    <td>
+                        <a href="{% url 'edit_order' orderform.instance.id %}">{{orderform.instance.id}}</a>
+                    </td>
+                    {% comment %} add manager name to department name? ~FIX~ {% endcomment %}
+                    <td>{{orderform.instance.department.department_name}}</td> 
+                    <td>{{orderform.instance.date_created}}</td>
+                    <td>{{orderform.instance.location}}</td>
+                    <!-- coldroom signout billed -->
+                    {% if orderforms == billed %}
+                    <td>{{orderform.instance.date_billed}}</td>
+                    {% endif %}
+                    {% for hidden_field in orderform.hidden_fields %} 
+                            {{ hidden_field.errors }} 
+                            {{ hidden_field }} 
+                    {% endfor %}
+                    <td class='status {{orderform.instance.status}}'>
+                        {{orderform.status.errors}}
+                        {{orderform.status}}
+                    </td>
+                    <td class='ordertotal {{orderform.instance.id}}'>${{orderform.instance.order_total}}</td>
+                    <tr id="notes" class="collapse" role="text">                        
+                        <td colspan="10">
+                            <table class ='table'>
+                                {% if orderform.instance.orderline_set.all %}
+                                <thead>
+                                    <tr class='invclass' id="table_header">
+                                        <th>Submitter</th>
+                                        <th>Requester</th>
+                                        <th>Description</th>                                     
+                                        <th>Quantity</th>
+                                        <th>Cost</th>
+                                    </tr>
+                                {% for line in orderform.instance.orderline_set.all %}                                
+                                </thead>
+                                <tr>
+                                    <td>{{orderform.instance.submitter.user_profile.name}}</td>
+                                    <td>{{orderform.instance.requester.user_profile.name}}</td>
+                                    <td class='inv {{orderform.instance.id}}'>{{line.inventory.inventory_text}}</td>
+                                    <!-- do we need this now that each recurring order duplicates? ~FIX~ -->
+                                    <td>{{line.qty}}</td>
+                                    <td class = 'linetotal {{orderform.instance.id}}'>${{line.total}}</td>
+                                {% endfor %}
+                                {% else %}
+                                    <div><p>There are no order details for this order.</p></div>
+                                    </tr>
+                                {% endif %}
+                            </table>                            
+                        </td>                              
+                    </tr>
+                </tr>
+                {% endfor %}
+            </tbody>
+        {% else %}
+            <div><p>There are no orders at this time.</p></div>        
+        {% endif %}    
+    </table>
+    <div class="pagination">
+        <span class="step-links">
+            {% if pages.has_previous %}
+                <a href="?page={{ pages.previous_page_number }}">previous</a>
+            {% endif %}
+    
+            <span class="current">
+                Page {{ pages.number }} of {{ pages.paginator.num_pages }}.
+            </span>
+    
+            {% if pages.has_next %}
+                <a href="?page={{ pages.next_page_number }}">next</a>
+            {% endif %}
+        </span>
+    </div>
+{% endblock %} 
